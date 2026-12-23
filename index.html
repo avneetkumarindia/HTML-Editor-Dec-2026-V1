@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
+<title>HTML Code Editor — Live Playground</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    --bg: #0b0e14;
+    --panel: #12161f;
+    --panel-2: #0f131b;
+    --border: #232a38;
+    --text: #e6ebf5;
+    --muted: #8b95a8;
+    --accent: #5b8cff;
+    --accent-2: #a855f7;
+    --ok: #63e6a0;
+    --warn: #febc2e;
+    --ig1: #f9ce34;
+    --ig2: #ee2a7b;
+    --ig3: #6228d7;
+    --code-size: 13px;
+    --code-lh: 1.65;
+    --radius: 14px;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+
+  html { height: 100%; }
+
+  body {
+    margin: 0;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(1100px 600px at 12% -12%, rgba(91,140,255,.13), transparent 60%),
+      radial-gradient(900px 520px at 92% 0%, rgba(168,85,247,.12), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  @media (min-width: 861px) {
+    body { height: 100%; overflow: hidden; }
+  }
+
+  /* ---------------- HEADER ---------------- */
+  .app-header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 42px; height: 42px;
+    flex: 0 0 auto;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    font: 700 15px/1 var(--mono);
+    letter-spacing: -1px;
+    box-shadow: 0 8px 22px rgba(91,140,255,.35);
+  }
+
+  .brand-text h1 { margin: 0; font-size: 1.05rem; letter-spacing: .2px; font-weight: 700; }
+  .brand-text p { margin: 2px 0 0; font-size: .74rem; color: var(--muted); letter-spacing: .3px; }
+
+  .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .btn {
+    -webkit-appearance: none;
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,.035);
+    color: var(--text);
+    font: 600 .82rem/1 var(--font);
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background .18s ease, border-color .18s ease, transform .12s ease, box-shadow .18s ease;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:hover { background: rgba(255,255,255,.08); border-color: #2f394c; }
+  .btn:active { transform: translateY(1px) scale(.99); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn svg { width: 15px; height: 15px; flex: 0 0 auto; }
+
+  .btn-primary {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(91,140,255,.32);
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, #6b98ff, #b46bf8);
+    box-shadow: 0 10px 26px rgba(91,140,255,.45);
+  }
+
+  /* ---------------- WORKSPACE ---------------- */
+  .workspace {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+    padding: 0 16px 16px;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 14px 40px rgba(0,0,0,.35);
+  }
+
+  .editor-panel  { flex: var(--split, 50) 1 0; }
+  .preview-panel { flex: calc(100 - var(--split, 50)) 1 0; }
+
+  .panel-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 14px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border);
+    font-size: .75rem;
+    letter-spacing: .7px;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .dots { display: flex; gap: 6px; margin-right: 4px; }
+  .dots i { width: 9px; height: 9px; border-radius: 50%; display: block; opacity: .8; }
+  .dots i:nth-child(1) { background: #ff5f57; }
+  .dots i:nth-child(2) { background: #febc2e; }
+  .dots i:nth-child(3) { background: #28c840; }
+
+  .panel-head .left { display: flex; align-items: center; gap: 10px; }
+
+  .live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: .68rem;
+    color: var(--ok);
+    letter-spacing: .5px;
+  }
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 0 0 rgba(99,230,160,.6);
+  }
+  .live-dot.pulse { animation: pulse .55s ease-out; }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(99,230,160,.65); }
+    100% { box-shadow: 0 0 0 9px rgba(99,230,160,0); }
+  }
+
+  /* Editor */
+  .editor-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    display: flex;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--panel);
+  }
+
+  .gutter {
+    flex: 0 0 auto;
+    padding: 14px 10px 14px 12px;
+    text-align: right;
+    font-family: var(--mono);
+    font-size: var(--code-size);
+    line-height: var(--code-lh);
+    color: #3f4a5e;
+    background: var(--panel-2);
+    border-right: 1px solid var(--border);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    white-space: pre;
+  }
+
+  #code {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    resize: none;
+    padding: 14px 16px;
+    background: transparent;
+    color: var(--text);
+    caret-color: var(--accent);
+    font-family: var(--mono);
+    font-size: var(--code-size);
+    line-height: var(--code-lh);
+    white-space: pre;
+    overflow: auto;
+    tab-size: 2;
+    -moz-tab-size: 2;
+    -webkit-text-fill-color: var(--text);
+  }
+  #code::selection { background: rgba(91,140,255,.35); }
+  #code::-webkit-scrollbar,
+  .gutter::-webkit-scrollbar { width: 10px; height: 10px; }
+  #code::-webkit-scrollbar-thumb {
+    background: #2b3444; border-radius: 99px; border: 2px solid var(--panel);
+  }
+  #code::-webkit-scrollbar-thumb:hover { background: #3a465c; }
+
+  #preview {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 0;
+    border: 0;
+    background: #ffffff;
+    display: block;
+  }
+
+  /* Splitter */
+  .splitter {
+    flex: 0 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .splitter::before {
+    content: "";
+    width: 4px;
+    height: 46px;
+    border-radius: 99px;
+    background: var(--border);
+    transition: background .2s ease, height .2s ease;
+  }
+  .splitter:hover::before,
+  .splitter.active::before,
+  .splitter:focus-visible::before { background: var(--accent); height: 74px; }
+  .splitter:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+
+  /* ---------------- FOOTER ---------------- */
+  .site-footer {
+    flex: 0 0 auto;
+    padding: 14px 16px 16px;
+    border-top: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(255,255,255,.028), rgba(255,255,255,0));
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .footer-inner {
+    max-width: 1500px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .credit { display: flex; align-items: center; gap: 9px; font-size: .85rem; color: var(--muted); }
+  .credit .heart { color: #ff5b7f; display: inline-block; }
+  .credit strong {
+    font-weight: 700;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .ig-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 18px 9px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,.045);
+    color: var(--text);
+    font-size: .84rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .ig-link::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(45deg, var(--ig1), var(--ig2) 50%, var(--ig3));
+    opacity: 0;
+    transition: opacity .28s ease;
+    z-index: 0;
+  }
+  .ig-link > * { position: relative; z-index: 1; }
+  .ig-link:hover, .ig-link:focus-visible { color: #fff; border-color: transparent; outline: none; }
+  .ig-link:hover::before, .ig-link:focus-visible::before { opacity: 1; }
+  .ig-link svg { width: 19px; height: 19px; flex: 0 0 auto; }
+
+  /* ---------------- MODALS ---------------- */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(5, 7, 12, .74);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    transition: opacity .2s ease;
+  }
+  .modal-backdrop[hidden] { display: none !important; }
+  .modal-backdrop.show { opacity: 1; }
+
+  .modal {
+    width: 100%;
+    max-width: 440px;
+    padding: 24px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, #171c27, #111520);
+    box-shadow: 0 30px 80px rgba(0,0,0,.65);
+    transform: translateY(14px) scale(.96);
+    opacity: 0;
+    transition: transform .26s cubic-bezier(.2,.9,.3,1.2), opacity .22s ease;
+  }
+  .modal-backdrop.show .modal { transform: translateY(0) scale(1); opacity: 1; }
+
+  .modal.modal-wide { max-width: 820px; text-align: left; }
+  .modal-center { text-align: center; }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .modal-head h2 { margin: 0; font-size: 1.08rem; }
+
+  .modal-icon {
+    width: 56px; height: 56px;
+    margin: 0 auto 14px;
+    display: grid;
+    place-items: center;
+    border-radius: 18px;
+    background: linear-gradient(45deg, var(--ig1), var(--ig2) 55%, var(--ig3));
+  }
+  .modal-icon svg { width: 28px; height: 28px; }
+
+  .modal-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .modal-actions .btn { flex: 1 1 auto; justify-content: center; padding: 11px 14px; font-size: .85rem; }
+
+  .btn-ig {
+    border-color: transparent;
+    color: #fff;
+    background: linear-gradient(45deg, var(--ig1), var(--ig2) 55%, var(--ig3));
+  }
+
+  /* Download 120s controls */
+  .field-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; text-align: left; }
+  .field-group label { font-size: .78rem; color: var(--muted); font-weight: 600; }
+  .field-row { display: flex; gap: 8px; }
+  .input, .select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font: 500 .86rem/1.2 var(--mono);
+  }
+  .input:focus, .select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+  .timer-box {
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    margin-bottom: 16px;
+    text-align: left;
+  }
+  .timer-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: .82rem;
+    margin-bottom: 8px;
+  }
+  .timer-num { font-family: var(--mono); font-weight: 700; color: var(--warn); }
+  .progress {
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.08);
+    overflow: hidden;
+  }
+  .progress > i {
+    display: block;
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: width .35s linear;
+  }
+
+  /* Inspector tabs */
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tab {
+    padding: 7px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--muted);
+    font-size: .8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab[aria-selected="true"] {
+    color: #fff;
+    border-color: var(--accent);
+    background: rgba(91,140,255,.18);
+  }
+
+  .code-viewer {
+    max-height: 360px;
+    overflow: auto;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    font: 12.5px/1.6 var(--mono);
+    white-space: pre;
+    color: var(--text);
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .stat-card {
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+  }
+  .stat-card small { color: var(--muted); display: block; font-size: .72rem; }
+  .stat-card strong { font-size: 1.15rem; font-family: var(--mono); }
+
+  .check-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .check-list li {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    font-size: .84rem;
+  }
+  .check-ok { border-left: 3px solid var(--ok); }
+  .check-warn { border-left: 3px solid var(--warn); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 1200;
+    padding: 11px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: #171d2a;
+    color: var(--text);
+    font-size: .84rem;
+    box-shadow: 0 14px 36px rgba(0,0,0,.5);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .2s ease, transform .2s ease;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 860px) {
+    :root { --code-size: 16px; }
+    .app-header { padding: 10px 12px; gap: 10px; }
+    .brand-text p { display: none; }
+    .toolbar { width: 100%; justify-content: space-between; }
+    .btn { flex: 1 1 auto; justify-content: center; padding: 10px 10px; font-size: .78rem; }
+    .workspace { flex-direction: column; padding: 0 12px 12px; gap: 12px; }
+    .splitter { display: none; }
+    .editor-panel, .preview-panel { flex: 0 0 auto; height: 52vh; min-height: 320px; }
+    .site-footer { padding: 14px 12px calc(16px + env(safe-area-inset-bottom)); }
+    .footer-inner { flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+    .ig-link { width: 100%; max-width: 340px; justify-content: center; }
+  }
+
+  @media (max-width: 560px) {
+    .btn span { display: none; }
+    .btn { padding: 11px; }
+    .btn svg { width: 17px; height: 17px; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
+      <div class="brand-text">
+        <h1>HTML Code Editor</h1>
+        <p>Write · Preview · 120s Auto-Export</p>
+      </div>
+    </div>
+
+    <div class="toolbar" role="toolbar" aria-label="Editor controls">
+      <label class="btn" for="fileInput" title="Open an HTML file">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <span>Open</span>
+      </label>
+      <input id="fileInput" type="file" accept=".html,.htm,text/html" hidden>
+
+      <button class="btn" id="btnSource" type="button" title="View source code and analysis">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polyline points="16 18 22 12 16 6"/>
+          <polyline points="8 6 2 12 8 18"/>
+        </svg>
+        <span>Source &amp; Analysis</span>
+      </button>
+
+      <button class="btn" id="btnDownload" type="button" title="Configure filename and 120s auto-download">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span>Download</span>
+      </button>
+
+      <button class="btn" id="btnClear" type="button" title="Clear the editor">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polyline points="3 6 5 6 21 6"/>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+        </svg>
+        <span>Clear</span>
+      </button>
+
+      <button class="btn" id="btnReset" type="button" title="Restore starter template">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+          <polyline points="3 3 3 8 8 8"/>
+        </svg>
+        <span>Reset</span>
+      </button>
+
+      <button class="btn btn-primary" id="btnRun" type="button" title="Run now (Ctrl/Cmd + Enter)">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <polygon points="6 3 20 12 6 21 6 3"/>
+        </svg>
+        <span>Run</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <section class="panel editor-panel" aria-label="HTML code editor">
+      <div class="panel-head">
+        <div class="left">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>index.html</span>
+        </div>
+        <span>HTML</span>
+      </div>
+      <div class="editor-wrap">
+        <div class="gutter" id="gutter" aria-hidden="true">1</div>
+        <textarea id="code" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" wrap="off" aria-label="HTML source code"></textarea>
+      </div>
+    </section>
+
+    <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="Resize panels" tabindex="0"></div>
+
+    <section class="panel preview-panel" aria-label="Live preview">
+      <div class="panel-head">
+        <div class="left"><span>Live Preview</span></div>
+        <span class="live"><span class="live-dot" id="liveDot"></span>LIVE</span>
+      </div>
+      <iframe id="preview" title="Live HTML preview" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock"></iframe>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="credit">
+        <span class="heart" aria-hidden="true">♥</span>
+        <span>Made by <strong>Avneet.kumar</strong></span>
+      </div>
+      <a class="ig-link" href="https://www.instagram.com/avneetkumar.corporate/" id="igLink">
+        <span>@avneetkumar.corporate</span>
+      </a>
+    </div>
+  </footer>
+
+  <!-- Download & 120s Auto-Download Modal -->
+  <div class="modal-backdrop" id="dlBackdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dlTitle">
+      <div class="modal-head">
+        <h2 id="dlTitle">Download with 120s Auto-Save</h2>
+        <button class="btn" id="dlClose" type="button">Close</button>
+      </div>
+
+      <div class="field-group">
+        <label for="dlNameInput">File name (auto-kept when timer finishes)</label>
+        <div class="field-row">
+          <input class="input" id="dlNameInput" type="text" autocomplete="off">
+          <button class="btn" id="dlUseDefault" type="button" title="Reset to default V1 + timestamp">V1 Auto</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="dlFormatSelect">Export format</label>
+        <select class="select" id="dlFormatSelect">
+          <option value="html">Standard HTML (.html)</option>
+          <option value="min.html">Minified HTML (.min.html)</option>
+          <option value="txt">Plain Text (.txt)</option>
+          <option value="md">Markdown Fence (.md)</option>
+          <option value="json">JSON Bundle (.json)</option>
+          <option value="css">Extracted CSS (.css)</option>
+          <option value="js">Extracted JS (.js)</option>
+          <option value="b64.txt">Base64 Data URI (.txt)</option>
+          <option value="svg">SVG Wrapper (.svg)</option>
+        </select>
+      </div>
+
+      <div class="timer-box">
+        <div class="timer-top">
+          <span id="dlStatusText">Auto-download countdown active</span>
+          <span class="timer-num" id="dlCountdown">120s</span>
+        </div>
+        <div class="progress"><i id="dlProgress"></i></div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn" id="dlPauseBtn" type="button">Pause</button>
+        <button class="btn" id="dlRestartBtn" type="button">Restart 120s</button>
+        <button class="btn btn-primary" id="dlNowBtn" type="button">Download Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Source Code & Analysis Modal -->
+  <div class="modal-backdrop" id="srcBackdrop" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="srcTitle">
+      <div class="modal-head">
+        <h2 id="srcTitle">Source Code &amp; Analysis</h2>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" id="srcCopyBtn" type="button">Copy</button>
+          <button class="btn" id="srcClose" type="button">Close</button>
+        </div>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="true" data-tab="source">Editor Source</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="analysis">Analysis</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="meta">Playground Meta</button>
+      </div>
+      <div id="srcTabContent"></div>
+    </div>
+  </div>
+
+  <!-- Instagram Confirmation Modal -->
+  <div class="modal-backdrop" id="igBackdrop" hidden>
+    <div class="modal modal-center" role="dialog" aria-modal="true" aria-labelledby="igTitle">
+      <div class="modal-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9">
+          <rect x="3" y="3" width="18" height="18" rx="5.2"/>
+          <circle cx="12" cy="12" r="4.1"/>
+        </svg>
+      </div>
+      <h2 id="igTitle">Leaving the editor</h2>
+      <p style="color:var(--muted);margin:0 0 18px;">Visit <strong>Avneet.kumar</strong> on Instagram?</p>
+      <div class="modal-actions">
+        <button class="btn" id="igCancel" type="button">Cancel</button>
+        <a class="btn btn-ig" href="https://www.instagram.com/avneetkumar.corporate/" target="_blank" rel="noopener noreferrer">Yes, Visit</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var AUTO_SECONDS = 120;
+
+  var editor = document.getElementById("code");
+  var preview = document.getElementById("preview");
+  var gutter = document.getElementById("gutter");
+  var liveDot = document.getElementById("liveDot");
+  var workspace = document.getElementById("workspace");
+  var splitter = document.getElementById("splitter");
+  var fileInput = document.getElementById("fileInput");
+  var toast = document.getElementById("toast");
+
+  var btnRun = document.getElementById("btnRun");
+  var btnClear = document.getElementById("btnClear");
+  var btnReset = document.getElementById("btnReset");
+  var btnDownload = document.getElementById("btnDownload");
+  var btnSource = document.getElementById("btnSource");
+
+  var dlBackdrop = document.getElementById("dlBackdrop");
+  var dlClose = document.getElementById("dlClose");
+  var dlNameInput = document.getElementById("dlNameInput");
+  var dlUseDefault = document.getElementById("dlUseDefault");
+  var dlFormatSelect = document.getElementById("dlFormatSelect");
+  var dlCountdown = document.getElementById("dlCountdown");
+  var dlStatusText = document.getElementById("dlStatusText");
+  var dlProgress = document.getElementById("dlProgress");
+  var dlPauseBtn = document.getElementById("dlPauseBtn");
+  var dlRestartBtn = document.getElementById("dlRestartBtn");
+  var dlNowBtn = document.getElementById("dlNowBtn");
+
+  var srcBackdrop = document.getElementById("srcBackdrop");
+  var srcClose = document.getElementById("srcClose");
+  var srcCopyBtn = document.getElementById("srcCopyBtn");
+  var srcTabContent = document.getElementById("srcTabContent");
+
+  var igLink = document.getElementById("igLink");
+  var igBackdrop = document.getElementById("igBackdrop");
+  var igCancel = document.getElementById("igCancel");
+
+  var DEFAULT_CODE = [
+    '<!DOCTYPE html>',
+    '<html lang="en">',
+    '<head>',
+    '  <meta charset="UTF-8" />',
+    '  <meta name="viewport" content="width=device-width, initial-scale=1" />',
+    '  <title>My Page</title>',
+    '  <style>',
+    '    body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; }',
+    '    .card { padding: 32px; border-radius: 16px; background: rgba(255,255,255,.06); text-align: center; }',
+    '    button { padding: 10px 20px; border: 0; border-radius: 999px; background: #5b8cff; color: #fff; font-weight: 600; cursor: pointer; }',
+    '  </style>',
+    '</head>',
+    '<body>',
+    '  <div class="card">',
+    '    <h1>Hello, world!</h1>',
+    '    <p id="count">Clicks: 0</p>',
+    '    <button id="btn">Click me</button>',
+    '  </div>',
+    '  <script>',
+    '    let n = 0;',
+    '    document.getElementById("btn").addEventListener("click", () => {',
+    '      document.getElementById("count").textContent = "Clicks: " + (++n);',
+    '    });',
+    '  <\/script>',
+    '</body>',
+    '</html>'
+  ].join("\n");
+
+  var toastTimer = null;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2600);
+  }
+
+  /* ---------------- Date & Filename Helpers ---------------- */
+  function formatNowStamp() {
+    var d = new Date();
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "_" +
+           p(d.getHours()) + "-" + p(d.getMinutes()) + "-" + p(d.getSeconds());
+  }
+
+  function makeDefaultFileName() {
+    return "File name V1-" + formatNowStamp();
+  }
+
+  function sanitizeFileName(raw) {
+    var cleaned = String(raw || "").trim()
+      .replace(/[\\/:*?"<>|]+/g, "-")
+      .replace(/\s+/g, " ")
+      .replace(/^\.+|\.+$/g, "")
+      .slice(0, 120);
+    return cleaned || makeDefaultFileName();
+  }
+
+  /* ---------------- Editor & Preview ---------------- */
+  var renderTimer = null;
+  function paintPreview() {
+    preview.srcdoc = editor.value.trim() ? editor.value : "<p style='font-family:system-ui;color:#64748b;padding:24px'>Empty preview</p>";
+    liveDot.classList.remove("pulse");
+    void liveDot.offsetWidth;
+    liveDot.classList.add("pulse");
+  }
+
+  function updateGutter() {
+    var lines = editor.value.split("\n").length;
+    var out = "";
+    for (var i = 1; i <= lines; i++) out += i + (i < lines ? "\n" : "");
+    gutter.textContent = out;
+    gutter.scrollTop = editor.scrollTop;
+  }
+
+  function refresh() {
+    updateGutter();
+    paintPreview();
+  }
+
+  editor.addEventListener("input", function () {
+    updateGutter();
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(paintPreview, 220);
+  });
+  editor.addEventListener("scroll", function () { gutter.scrollTop = editor.scrollTop; });
+  editor.addEventListener("keydown", function (e) {
+    if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      var s = editor.selectionStart, end = editor.selectionEnd;
+      editor.setRangeText("  ", s, end, "end");
+      updateGutter();
+    } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      refresh();
+    }
+  });
+
+  window.addEventListener("resize", updateGutter);
+
+  btnRun.addEventListener("click", refresh);
+  btnClear.addEventListener("click", function () { editor.value = ""; refresh(); });
+  btnReset.addEventListener("click", function () { editor.value = DEFAULT_CODE; refresh(); });
+
+  fileInput.addEventListener("change", function () {
+    var f = fileInput.files && fileInput.files[0];
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function (ev) { editor.value = String(ev.target.result || ""); refresh(); };
+    r.readAsText(f);
+    fileInput.value = "";
+  });
+
+  /* ---------------- Export Builders ---------------- */
+  function extractBlocks(html, tag) {
+    var re = new RegExp("<" + tag + "\\b[^>]*>([\\s\\S]*?)<\\/" + tag + ">", "gi");
+    var matches = [], m;
+    while ((m = re.exec(html)) !== null) matches.push(m[1].trim());
+    return matches.join("\n\n") || "/* No <" + tag + "> block found */";
+  }
+
+  function toBase64Utf8(str) {
+    var bytes = new TextEncoder().encode(str);
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return "data:text/html;base64," + btoa(bin);
+  }
+
+  function buildPayload(html, fmt) {
+    if (fmt === "min.html") return { text: html.replace(/\s+/g, " ").replace(/>\s+</g, "><").trim(), mime: "text/html;charset=utf-8" };
+    if (fmt === "txt") return { text: html, mime: "text/plain;charset=utf-8" };
+    if (fmt === "md") return { text: "```html\n" + html + "\n```", mime: "text/markdown;charset=utf-8" };
+    if (fmt === "json") return { text: JSON.stringify({ exportedAt: new Date().toISOString(), html: html }, null, 2), mime: "application/json;charset=utf-8" };
+    if (fmt === "css") return { text: extractBlocks(html, "style"), mime: "text/css;charset=utf-8" };
+    if (fmt === "js") return { text: extractBlocks(html, "script"), mime: "application/javascript;charset=utf-8" };
+    if (fmt === "b64.txt") return { text: toBase64Utf8(html), mime: "text/plain;charset=utf-8" };
+    if (fmt === "svg") {
+      var safe = html.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return { text: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">' + safe + "</div></foreignObject></svg>", mime: "image/svg+xml;charset=utf-8" };
+    }
+    return { text: html, mime: "text/html;charset=utf-8" };
+  }
+
+  /* ---------------- 120s Auto-Download Controller ---------------- */
+  var dlInterval = null;
+  var remainingSec = AUTO_SECONDS;
+  var dlPaused = false;
+  var lastFocused = null;
+
+  function stopCountdown() {
+    clearInterval(dlInterval);
+    dlInterval = null;
+  }
+
+  function renderCountdown() {
+    dlCountdown.textContent = remainingSec + "s";
+    var pct = Math.max(0, Math.min(100, (remainingSec / AUTO_SECONDS) * 100));
+    dlProgress.style.width = pct.toFixed(1) + "%";
+    dlPauseBtn.textContent = dlPaused ? "Resume" : "Pause";
+  }
+
+  function triggerDownload(reason) {
+    stopCountdown();
+    var baseName = sanitizeFileName(dlNameInput.value);
+    dlNameInput.value = baseName;
+    var fmt = dlFormatSelect.value;
+    var payload = buildPayload(editor.value, fmt);
+    var fullName = baseName + "." + fmt;
+
+    var blob = new Blob([payload.text], { type: payload.mime });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = fullName;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+
+    showToast((reason === "auto" ? "Auto-downloaded: " : "Downloaded: ") + fullName);
+    closeModal(dlBackdrop);
+  }
+
+  function startCountdown(resetSeconds) {
+    stopCountdown();
+    if (resetSeconds) remainingSec = AUTO_SECONDS;
+    dlPaused = false;
+    dlStatusText.textContent = "Auto-download countdown active";
+    renderCountdown();
+
+    dlInterval = setInterval(function () {
+      if (dlPaused) return;
+      remainingSec -= 1;
+      renderCountdown();
+      if (remainingSec <= 0) {
+        triggerDownload("auto");
+      }
+    }, 1000);
+  }
+
+  function openModal(backdrop, focusEl) {
+    lastFocused = document.activeElement;
+    backdrop.hidden = false;
+    requestAnimationFrame(function () { backdrop.classList.add("show"); });
+    if (focusEl) focusEl.focus();
+  }
+
+  function closeModal(backdrop) {
+    if (backdrop === dlBackdrop) stopCountdown();
+    backdrop.classList.remove("show");
+    setTimeout(function () { backdrop.hidden = true; }, 180);
+    if (lastFocused && typeof lastFocused.focus === "function") lastFocused.focus();
+  }
+
+  btnDownload.addEventListener("click", function () {
+    if (!dlNameInput.value.trim()) dlNameInput.value = makeDefaultFileName();
+    openModal(dlBackdrop, dlNameInput);
+    startCountdown(true);
+  });
+
+  dlUseDefault.addEventListener("click", function () {
+    dlNameInput.value = makeDefaultFileName();
+    showToast("Default V1 + date/time name set");
+  });
+
+  dlPauseBtn.addEventListener("click", function () {
+    dlPaused = !dlPaused;
+    dlStatusText.textContent = dlPaused ? "Auto-download paused" : "Auto-download countdown active";
+    renderCountdown();
+  });
+
+  dlRestartBtn.addEventListener("click", function () { startCountdown(true); });
+  dlNowBtn.addEventListener("click", function () { triggerDownload("manual"); });
+  dlClose.addEventListener("click", function () { closeModal(dlBackdrop); });
+  dlBackdrop.addEventListener("click", function (e) { if (e.target === dlBackdrop) closeModal(dlBackdrop); });
+
+  /* ---------------- Source & Analysis Modal ---------------- */
+  var activeTab = "source";
+
+  function analyzeHtml(html) {
+    var lines = html.split("\n").length;
+    var chars = html.length;
+    var bytes = new TextEncoder().encode(html).length;
+    var hasDoctype = /<!doctype html>/i.test(html);
+    var hasViewport = /name=["']viewport["']/i.test(html);
+    var hasTitle = /<title>[\s\S]*?<\/title>/i.test(html);
+    var styleCount = (html.match(/<style\b/gi) || []).length;
+    var scriptCount = (html.match(/<script\b/gi) || []).length;
+    var imgWithoutAlt = (html.match(/<img\b(?![^>]*\balt=)[^>]*>/gi) || []).length;
+
+    return {
+      lines: lines, chars: chars, bytes: bytes,
+      styleCount: styleCount, scriptCount: scriptCount,
+      checks: [
+        { ok: hasDoctype, text: hasDoctype ? "HTML5 DOCTYPE detected." : "Missing <!DOCTYPE html> declaration." },
+        { ok: hasViewport, text: hasViewport ? "Responsive viewport meta tag present." : "Add a viewport meta tag for mobile scaling." },
+        { ok: hasTitle, text: hasTitle ? "Document <title> present." : "Missing <title> element." },
+        { ok: imgWithoutAlt === 0, text: imgWithoutAlt === 0 ? "No <img> tags missing alt text." : imgWithoutAlt + " <img> tag(s) missing alt attribute." }
+      ]
+    };
+  }
+
+  function renderSrcTab() {
+    var html = editor.value;
+    var info = analyzeHtml(html);
+    if (activeTab === "source") {
+      srcTabContent.innerHTML = '<div class="code-viewer" id="srcViewer"></div>';
+      document.getElementById("srcViewer").textContent = html;
+    } else if (activeTab === "analysis") {
+      var listHtml = info.checks.map(function (c) {
+        return '<li class="' + (c.ok ? "check-ok" : "check-warn") + '">' + c.text + "</li>";
+      }).join("");
+      srcTabContent.innerHTML =
+        '<div class="stats-grid">' +
+          '<div class="stat-card"><small>Lines</small><strong>' + info.lines + '</strong></div>' +
+          '<div class="stat-card"><small>Bytes</small><strong>' + info.bytes + '</strong></div>' +
+          '<div class="stat-card"><small>&lt;style&gt; Blocks</small><strong>' + info.styleCount + '</strong></div>' +
+          '<div class="stat-card"><small>&lt;script&gt; Blocks</small><strong>' + info.scriptCount + '</strong></div>' +
+        '</div>' +
+        '<ul class="check-list">' + listHtml + '</ul>';
+    } else {
+      srcTabContent.innerHTML = '<div class="code-viewer" id="metaViewer"></div>';
+      document.getElementById("metaViewer").textContent = document.documentElement.outerHTML;
+    }
+  }
+
+  btnSource.addEventListener("click", function () {
+    activeTab = "source";
+    document.querySelectorAll(".tab").forEach(function (t) {
+      t.setAttribute("aria-selected", t.dataset.tab === "source" ? "true" : "false");
+    });
+    renderSrcTab();
+    openModal(srcBackdrop, srcClose);
+  });
+
+  document.querySelectorAll(".tab").forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      activeTab = tab.dataset.tab;
+      document.querySelectorAll(".tab").forEach(function (t) {
+        t.setAttribute("aria-selected", t === tab ? "true" : "false");
+      });
+      renderSrcTab();
+    });
+  });
+
+  srcCopyBtn.addEventListener("click", function () {
+    var text = activeTab === "meta" ? document.documentElement.outerHTML : editor.value;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { showToast("Copied to clipboard"); });
+    } else {
+      showToast("Clipboard API unavailable");
+    }
+  });
+
+  srcClose.addEventListener("click", function () { closeModal(srcBackdrop); });
+  srcBackdrop.addEventListener("click", function (e) { if (e.target === srcBackdrop) closeModal(srcBackdrop); });
+
+  /* ---------------- Instagram Modal ---------------- */
+  igLink.addEventListener("click", function (e) { e.preventDefault(); openModal(igBackdrop, igCancel); });
+  igCancel.addEventListener("click", function () { closeModal(igBackdrop); });
+  igBackdrop.addEventListener("click", function (e) { if (e.target === igBackdrop) closeModal(igBackdrop); });
+
+  /* ---------------- Keyboard Splitter ---------------- */
+  var splitPct = 50;
+  function setSplit(pct) {
+    splitPct = Math.max(20, Math.min(80, pct));
+    workspace.style.setProperty("--split", splitPct.toFixed(2));
+  }
+
+  splitter.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft") { e.preventDefault(); setSplit(splitPct - 4); }
+    if (e.key === "ArrowRight") { e.preventDefault(); setSplit(splitPct + 4); }
+  });
+
+  var dragging = false;
+  splitter.addEventListener("pointerdown", function (e) {
+    if (window.innerWidth <= 860) return;
+    dragging = true;
+    splitter.classList.add("active");
+    splitter.setPointerCapture(e.pointerId);
+  });
+  splitter.addEventListener("pointermove", function (e) {
+    if (!dragging) return;
+    var r = workspace.getBoundingClientRect();
+    setSplit(((e.clientX - r.left) / r.width) * 100);
+  });
+  function stopDrag(e) {
+    if (!dragging) return;
+    dragging = false;
+    splitter.classList.remove("active");
+    if (e && e.pointerId !== undefined && splitter.hasPointerCapture(e.pointerId)) splitter.releasePointerCapture(e.pointerId);
+  }
+  splitter.addEventListener("pointerup", stopDrag);
+  splitter.addEventListener("pointercancel", stopDrag);
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (!dlBackdrop.hidden) closeModal(dlBackdrop);
+    else if (!srcBackdrop.hidden) closeModal(srcBackdrop);
+    else if (!igBackdrop.hidden) closeModal(igBackdrop);
+  });
+
+  /* ---------------- Boot ---------------- */
+  editor.value = DEFAULT_CODE;
+  dlNameInput.value = makeDefaultFileName();
+  refresh();
+})();
+</script>
+</body>
+</html>
